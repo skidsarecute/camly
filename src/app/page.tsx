@@ -191,6 +191,18 @@ export default function Home() {
     setLoading(false)
   }
 
+  function openSignin() {
+    setShowSignup(false)
+    setShowSignin(true)
+    setMsg('')
+  }
+
+  function openSignup() {
+    setShowSignin(false)
+    setShowSignup(true)
+    setMsg('')
+  }
+
   async function signOut() {
     await supabase.auth.signOut()
     setUser(null)
@@ -227,12 +239,13 @@ export default function Home() {
           </div>
           {!user && (
             <div className="nav-auth">
-              <button type="button" onClick={() => setShowSignin(true)} className="nav-signin">Sign in</button>
-              <button type="button" onClick={() => setShowSignup(true)} className="nav-signup">Sign up</button>
+              <button type="button" onClick={openSignin} className="nav-signin">Sign in</button>
+              <button type="button" onClick={openSignup} className="nav-signup">Sign up</button>
             </div>
           )}
         </nav>
         <div className={`menu-panel menu-dropdown${menuOpen ? ' open' : ''}`} aria-hidden={!menuOpen} inert={!menuOpen}>
+          <p className="menu-kicker">Menu</p>
           <Link href="/browse" onClick={() => setMenuOpen(false)}>Browse</Link>
           <Link href="/messages" onClick={() => setMenuOpen(false)}>Messages</Link>
           <Link href="/settings" onClick={() => setMenuOpen(false)}>Profile</Link>
@@ -255,31 +268,33 @@ export default function Home() {
           </div>
         ) : (
           <div className="cta-row rise d4">
-            <button type="button" onClick={() => setShowSignup(true)} className="btn-primary">Create account</button>
+            <button type="button" onClick={openSignup} className="btn-primary">Create account</button>
             <Link href="/browse" className="btn-ghost">Browse</Link>
           </div>
         )}
 
-        <div className="feature-grid">
-          <Link href="/browse" className="feature-card rise d2">
-            <div className="feature-kicker">01</div>
-            <h2>Browse</h2>
-            <p>Approved profiles only. Nothing random in the mix.</p>
-            <span className="arrow">Look around →</span>
-          </Link>
-          <Link href="/messages" className="feature-card rise d3">
-            <div className="feature-kicker">02</div>
-            <h2>Messages</h2>
-            <p>Keep the conversation private, between the two of you.</p>
-            <span className="arrow">Open chats →</span>
-          </Link>
-          <Link href="/apply" className="feature-card rise d4">
-            <div className="feature-kicker">03</div>
-            <h2>Apply</h2>
-            <p>Want to sell? Apply, get reviewed, then you’re in.</p>
-            <span className="arrow">Apply to sell →</span>
-          </Link>
-        </div>
+        {user && (
+          <div className="feature-grid">
+            <Link href="/browse" className="feature-card rise d2">
+              <div className="feature-kicker">01</div>
+              <h2>Browse</h2>
+              <p>Approved profiles only. Nothing random in the mix.</p>
+              <span className="arrow">Look around →</span>
+            </Link>
+            <Link href="/messages" className="feature-card rise d3">
+              <div className="feature-kicker">02</div>
+              <h2>Messages</h2>
+              <p>Keep the conversation private, between the two of you.</p>
+              <span className="arrow">Open chats →</span>
+            </Link>
+            <Link href="/apply" className="feature-card rise d4">
+              <div className="feature-kicker">03</div>
+              <h2>Apply</h2>
+              <p>Want to sell? Apply, get reviewed, then you’re in.</p>
+              <span className="arrow">Apply to sell →</span>
+            </Link>
+          </div>
+        )}
       </section>
 
       <footer className="site-foot">
@@ -289,16 +304,34 @@ export default function Home() {
 
       {showSignin && (
         <div className="modal-backdrop" onClick={() => setShowSignin(false)}>
-          <div className="modal-card" onClick={e => e.stopPropagation()}>
+          <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="signin-title" onClick={e => e.stopPropagation()}>
+            <button type="button" className="modal-close" aria-label="Close" onClick={() => setShowSignin(false)}>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M3 3l8 8M11 3L3 11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+            </button>
             <form onSubmit={handleSignin} className="modal-stack">
-              <h2>Sign in</h2>
-              <input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} required className="field" />
-              <input type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} required className="field" />
-              <button disabled={loading} className="btn-primary">
+              <div className="modal-head">
+                <p className="modal-kicker">Account</p>
+                <h2 id="signin-title">Sign in</h2>
+                <p className="modal-sub">Use the email on your Camly account.</p>
+              </div>
+              <label className="field-label">
+                Email
+                <input type="email" autoComplete="email" placeholder="you@email.com" value={email} onChange={e => setEmail(e.target.value)} required className="field" />
+              </label>
+              <label className="field-label">
+                Password
+                <input type="password" autoComplete="current-password" placeholder="Your password" value={password} onChange={e => setPassword(e.target.value)} required className="field" />
+              </label>
+              <button type="submit" disabled={loading} className="btn-modal">
                 {loading ? 'Signing in...' : 'Sign in'}
               </button>
               {msg && <p className="form-note">{msg}</p>}
-              <button type="button" onClick={() => setShowSignin(false)} className="text-link">Close</button>
+              <p className="modal-switch">
+                New here?
+                <button type="button" onClick={openSignup}>Create an account</button>
+              </p>
             </form>
           </div>
         </div>
@@ -306,17 +339,38 @@ export default function Home() {
 
       {showSignup && (
         <div className="modal-backdrop" onClick={() => setShowSignup(false)}>
-          <div className="modal-card" onClick={e => e.stopPropagation()}>
+          <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="signup-title" onClick={e => e.stopPropagation()}>
+            <button type="button" className="modal-close" aria-label="Close" onClick={() => setShowSignup(false)}>
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M3 3l8 8M11 3L3 11" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+            </button>
             <form onSubmit={handleSignup} className="modal-stack">
-              <h2>Create account</h2>
-              <input type="text" placeholder="Username" value={username} onChange={e => setUsername(e.target.value)} required className="field" />
-              <input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} required className="field" />
-              <input type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} required className="field" />
-              <button disabled={loading} className="btn-primary">
+              <div className="modal-head">
+                <p className="modal-kicker">Account</p>
+                <h2 id="signup-title">Create account</h2>
+                <p className="modal-sub">A username, email, and password is all it takes.</p>
+              </div>
+              <label className="field-label">
+                Username
+                <input type="text" autoComplete="username" placeholder="yourname" value={username} onChange={e => setUsername(e.target.value)} required className="field" />
+              </label>
+              <label className="field-label">
+                Email
+                <input type="email" autoComplete="email" placeholder="you@email.com" value={email} onChange={e => setEmail(e.target.value)} required className="field" />
+              </label>
+              <label className="field-label">
+                Password
+                <input type="password" autoComplete="new-password" placeholder="Create a password" value={password} onChange={e => setPassword(e.target.value)} required className="field" />
+              </label>
+              <button type="submit" disabled={loading} className="btn-modal">
                 {loading ? 'Creating...' : 'Sign up'}
               </button>
               {msg && <p className="form-note">{msg}</p>}
-              <button type="button" onClick={() => setShowSignup(false)} className="text-link">Close</button>
+              <p className="modal-switch">
+                Already have an account?
+                <button type="button" onClick={openSignin}>Sign in</button>
+              </p>
             </form>
           </div>
         </div>
