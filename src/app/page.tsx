@@ -3,6 +3,26 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
 
+const DREAM_WORDS = ['dream', 'E-girl']
+
+function DreamPhrase() {
+  return (
+    <span className="glow-phrase">
+      {DREAM_WORDS.map((word) => (
+        <span key={word} className="glow-word" tabIndex={0}>
+          {word}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function moveLight(e: React.MouseEvent<HTMLElement>) {
+  const rect = e.currentTarget.getBoundingClientRect()
+  e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`)
+  e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`)
+}
+
 export default function Home() {
   const [showSignup, setShowSignup] = useState(false)
   const [showSignin, setShowSignin] = useState(false)
@@ -177,76 +197,128 @@ export default function Home() {
     window.location.href = '/'
   }
 
-  if (!checked) return null
+  if (!checked) return <main className="landing" />
 
   return (
-    <main className="min-h-screen bg-black text-white">
-      <nav className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
-        <div className="flex items-center gap-3">
-          <button onClick={() => setMenuOpen(!menuOpen)} className="text-xl">☰</button>
-          <span className="text-xl font-bold text-purple-400">Camly</span>
-        </div>
-        {!user && (
-          <div className="flex gap-3 text-sm">
-            <button onClick={() => setShowSignin(true)} className="text-zinc-300">Sign in</button>
-            <button onClick={() => setShowSignup(true)} className="bg-purple-500 text-black px-3 py-1 rounded-full text-sm">Sign up</button>
-          </div>
-        )}
-      </nav>
-      {menuOpen && (
-        <div className="menu-dropdown absolute top-14 left-0 bg-zinc-900 border border-zinc-800 rounded-xl p-3 space-y-2 text-sm z-50">
-          <Link href="/browse" onClick={() => setMenuOpen(false)} className="block px-3 py-2 hover:bg-zinc-800 rounded-lg">Browse</Link>
-          <Link href="/messages" onClick={() => setMenuOpen(false)} className="block px-3 py-2 hover:bg-zinc-800 rounded-lg">Messages</Link>
-          <Link href="/settings" onClick={() => setMenuOpen(false)} className="block px-3 py-2 hover:bg-zinc-800 rounded-lg">Profile</Link>
-          <Link href="/apply" onClick={() => setMenuOpen(false)} className="block px-3 py-2 hover:bg-zinc-800 rounded-lg">Apply to sell</Link>
-          {user && <button onClick={() => { signOut(); setMenuOpen(false) }} className="block w-full text-left px-3 py-2 hover:bg-zinc-800 rounded-lg">Sign out</button>}
-        </div>
-      )}
+    <main className="landing text-white">
+      <div className="orb orb-a" />
+      <div className="orb orb-b" />
+      <div className="orb orb-c" />
+      <div className="grid-fade" />
 
-      <div className="flex flex-col items-center justify-center min-h-[70vh] px-4 text-center">
-        <h1 className="text-6xl font-bold tracking-tight">Find your <span className="text-purple-400">dream E girl</span></h1>
-        <p className="text-zinc-400 mt-6 max-w-md text-lg">Have fun the safe way.</p>
+      <header className="site-header">
+        <nav className="nav-glass">
+          <div className="nav-left">
+            <button
+              type="button"
+              aria-label="Menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(!menuOpen)}
+              className={menuOpen ? 'menu-btn open' : 'menu-btn'}
+            >
+              <span />
+              <span />
+              <span />
+            </button>
+            <div className="brand-lockup">
+              <span className="logo-mark">C</span>
+              <span className="brand">Camly</span>
+            </div>
+          </div>
+          {!user && (
+            <div className="nav-auth">
+              <button type="button" onClick={() => setShowSignin(true)} className="nav-signin">Sign in</button>
+              <button type="button" onClick={() => setShowSignup(true)} className="nav-signup">Sign up</button>
+            </div>
+          )}
+        </nav>
+        <div className={`menu-panel menu-dropdown${menuOpen ? ' open' : ''}`} aria-hidden={!menuOpen} inert={!menuOpen}>
+          <Link href="/browse" onClick={() => setMenuOpen(false)}>Browse</Link>
+          <Link href="/messages" onClick={() => setMenuOpen(false)}>Messages</Link>
+          <Link href="/settings" onClick={() => setMenuOpen(false)}>Profile</Link>
+          <Link href="/apply" onClick={() => setMenuOpen(false)}>Apply to sell</Link>
+          {user && <button type="button" onClick={() => { signOut(); setMenuOpen(false) }}>Sign out</button>}
+        </div>
+      </header>
+
+      <section className="hero" onMouseMove={moveLight}>
+        <p className="eyebrow rise d1"><span className="pulse-dot" /> Approved sellers · Private chats</p>
+        <h1 className="hero-title rise d2">
+          <span className="hero-kicker">Find your</span>
+          <DreamPhrase />
+        </h1>
+        <p className="lede rise d3">Have fun the safe way.</p>
         {user ? (
-          <div className="mt-16 flex items-center gap-8">
-            <Link href="/browse" className="bg-purple-500 text-black px-10 py-4 rounded-full font-semibold text-lg">Browse</Link>
-            <Link href="/apply" className="text-zinc-300 hover:text-white text-lg">Apply to sell →</Link>
+          <div className="cta-row rise d4">
+            <Link href="/browse" className="btn-primary">Browse</Link>
+            <Link href="/apply" className="btn-ghost">Apply to sell</Link>
           </div>
         ) : (
-          <button onClick={() => setShowSignup(true)} className="mt-16 bg-purple-500 text-black px-10 py-4 rounded-full font-semibold text-lg">
-            Create account
-          </button>
+          <div className="cta-row rise d4">
+            <button type="button" onClick={() => setShowSignup(true)} className="btn-primary">Create account</button>
+            <Link href="/browse" className="btn-ghost">Browse</Link>
+          </div>
         )}
-      </div>
 
-      
+        <div className="feature-grid">
+          <Link href="/browse" className="feature-card rise d2">
+            <div className="feature-kicker">01</div>
+            <h2>Browse</h2>
+            <p>Approved profiles only. Nothing random in the mix.</p>
+            <span className="arrow">Look around →</span>
+          </Link>
+          <Link href="/messages" className="feature-card rise d3">
+            <div className="feature-kicker">02</div>
+            <h2>Messages</h2>
+            <p>Keep the conversation private, between the two of you.</p>
+            <span className="arrow">Open chats →</span>
+          </Link>
+          <Link href="/apply" className="feature-card rise d4">
+            <div className="feature-kicker">03</div>
+            <h2>Apply</h2>
+            <p>Want to sell? Apply, get reviewed, then you’re in.</p>
+            <span className="arrow">Apply to sell →</span>
+          </Link>
+        </div>
+      </section>
+
+      <footer className="site-foot">
+        <span className="brand">Camly</span>
+        <span>Have fun the safe way.</span>
+      </footer>
+
       {showSignin && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4" onClick={() => setShowSignin(false)}>
-          <form onSubmit={handleSignin} className="bg-zinc-900 p-6 rounded-2xl w-full max-w-sm space-y-4" onClick={e => e.stopPropagation()}>
-            <h2 className="text-xl font-bold text-center">Sign in</h2>
-            <input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} required className="w-full p-3 rounded-xl bg-black border border-zinc-800" />
-            <input type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} required className="w-full p-3 rounded-xl bg-black border border-zinc-800" />
-            <button disabled={loading} className="w-full bg-purple-500 text-black py-3 rounded-xl font-semibold">
-              {loading ? 'Signing in...' : 'Sign in'}
-            </button>
-            {msg && <p className="text-sm text-center text-purple-300">{msg}</p>}
-            <button type="button" onClick={() => setShowSignin(false)} className="w-full text-sm text-zinc-500">Close</button>
-          </form>
+        <div className="modal-backdrop" onClick={() => setShowSignin(false)}>
+          <div className="modal-card" onClick={e => e.stopPropagation()}>
+            <form onSubmit={handleSignin} className="modal-stack">
+              <h2>Sign in</h2>
+              <input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} required className="field" />
+              <input type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} required className="field" />
+              <button disabled={loading} className="btn-primary">
+                {loading ? 'Signing in...' : 'Sign in'}
+              </button>
+              {msg && <p className="form-note">{msg}</p>}
+              <button type="button" onClick={() => setShowSignin(false)} className="text-link">Close</button>
+            </form>
+          </div>
         </div>
       )}
 
       {showSignup && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4" onClick={() => setShowSignup(false)}>
-          <form onSubmit={handleSignup} className="bg-zinc-900 p-6 rounded-2xl w-full max-w-sm space-y-4" onClick={e => e.stopPropagation()}>
-            <h2 className="text-xl font-bold text-center">Create account</h2>
-<input type="text" placeholder="Username" value={username} onChange={e => setUsername(e.target.value)} required className="w-full p-3 rounded-xl bg-black border border-zinc-800" />
-            <input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} required className="w-full p-3 rounded-xl bg-black border border-zinc-800" />
-            <input type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} required className="w-full p-3 rounded-xl bg-black border border-zinc-800" />
-            <button disabled={loading} className="w-full bg-purple-500 text-black py-3 rounded-xl font-semibold">
-              {loading ? 'Creating...' : 'Sign up'}
-            </button>
-            {msg && <p className="text-sm text-center text-purple-300">{msg}</p>}
-            <button type="button" onClick={() => setShowSignup(false)} className="w-full text-sm text-zinc-500">Close</button>
-          </form>
+        <div className="modal-backdrop" onClick={() => setShowSignup(false)}>
+          <div className="modal-card" onClick={e => e.stopPropagation()}>
+            <form onSubmit={handleSignup} className="modal-stack">
+              <h2>Create account</h2>
+              <input type="text" placeholder="Username" value={username} onChange={e => setUsername(e.target.value)} required className="field" />
+              <input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} required className="field" />
+              <input type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} required className="field" />
+              <button disabled={loading} className="btn-primary">
+                {loading ? 'Creating...' : 'Sign up'}
+              </button>
+              {msg && <p className="form-note">{msg}</p>}
+              <button type="button" onClick={() => setShowSignup(false)} className="text-link">Close</button>
+            </form>
+          </div>
         </div>
       )}
     </main>
