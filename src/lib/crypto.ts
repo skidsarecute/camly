@@ -15,8 +15,19 @@ export async function generateKeys() {
 }
 
 export async function importPublicKey(b64: string) {
-  const raw = Uint8Array.from(atob(b64), c => c.charCodeAt(0))
-  return crypto.subtle.importKey('spki', raw, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt'])
+  const trimmed = b64?.trim()
+  if (!trimmed) throw new Error('Missing public key')
+  let raw: Uint8Array
+  try {
+    raw = Uint8Array.from(atob(trimmed), c => c.charCodeAt(0))
+  } catch {
+    throw new Error('Invalid public key')
+  }
+  try {
+    return await crypto.subtle.importKey('spki', raw, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt'])
+  } catch {
+    throw new Error('Invalid public key')
+  }
 }
 
 export async function importPrivateKey(b64: string) {
