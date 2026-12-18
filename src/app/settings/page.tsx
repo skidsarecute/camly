@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -9,13 +9,20 @@ export default function Settings() {
   const [username, setUsername] = useState('')
   const [originalUsername, setOriginalUsername] = useState('')
   const [displayName, setDisplayName] = useState('')
+  const [savedDisplay, setSavedDisplay] = useState('')
   const [bio, setBio] = useState('')
+  const [savedBio, setSavedBio] = useState('')
   const [avatarUrl, setAvatarUrl] = useState('')
   const [bannerUrl, setBannerUrl] = useState('')
   const [lastUsernameChange, setLastUsernameChange] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState('')
   const [section, setSection] = useState<'profile' | 'account'>('profile')
+  const [bannerOver, setBannerOver] = useState(false)
+  const [avatarOver, setAvatarOver] = useState(false)
+  const [imageMenu, setImageMenu] = useState<null | 'avatar' | 'banner'>(null)
+  const bannerInput = useRef<HTMLInputElement>(null)
+  const avatarInput = useRef<HTMLInputElement>(null)
   const router = useRouter()
 
   useEffect(() => {
@@ -27,13 +34,45 @@ export default function Settings() {
         setUsername(prof.username || '')
         setOriginalUsername(prof.username || '')
         setDisplayName(prof.display_name || '')
+        setSavedDisplay(prof.display_name || '')
         setBio(prof.bio || '')
+        setSavedBio(prof.bio || '')
         setAvatarUrl(prof.avatar_url || '')
         setBannerUrl(prof.banner_url || '')
         setLastUsernameChange(prof.last_username_change || null)
       }
     })
   }, [router])
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return
+      if (imageMenu) { setImageMenu(null); return }
+      router.push('/')
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [router, imageMenu])
+
+  useEffect(() => {
+    if (!imageMenu) return
+    function close(e: MouseEvent) {
+      const target = e.target as HTMLElement
+      if (target.closest('.settings-menu') || target.closest('.settings-drop')) return
+      setImageMenu(null)
+    }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [imageMenu])
+
+  const dirty = username !== originalUsername || displayName !== savedDisplay || bio !== savedBio
+
+  function resetEdits() {
+    setUsername(originalUsername)
+    setDisplayName(savedDisplay)
+    setBio(savedBio)
+    setMsg('')
+  }
 
   function canChangeUsername() {
     if (!lastUsernameChange) return true
@@ -50,28 +89,53 @@ export default function Settings() {
     return data.publicUrl
   }
 
-  async function onAvatar(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
+  function imageFile(list: FileList | null) {
+    const file = list?.[0]
+    if (!file) return null
+    if (!file.type.startsWith('image/')) {
+      setMsg('Use an image file')
+      return null
+    }
+    return file
+  }
+
+  async function applyImage(file: File, folder: 'avatars' | 'banners', column: 'avatar_url' | 'banner_url') {
     setLoading(true)
-    const url = await uploadFile(file, 'avatars')
+    setMsg('')
+    const url = await uploadFile(file, folder)
     if (url) {
-      setAvatarUrl(url)
-      await supabase.from('profiles').update({ avatar_url: url }).eq('user_id', userId)
+      if (column === 'avatar_url') setAvatarUrl(url)
+      else setBannerUrl(url)
+      const { error } = await supabase.from('profiles').update({ [column]: url }).eq('user_id', userId)
+      if (error) setMsg(error.message)
     }
     setLoading(false)
   }
 
-  async function onBanner(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
+  async function clearImage(column: 'avatar_url' | 'banner_url') {
+    if (!userId) return
     setLoading(true)
-    const url = await uploadFile(file, 'banners')
-    if (url) {
-      setBannerUrl(url)
-      await supabase.from('profiles').update({ banner_url: url }).eq('user_id', userId)
-    }
+    setMsg('')
+    const { error } = await supabase.from('profiles').update({ [column]: '' }).eq('user_id', userId)
+    if (error) setMsg(error.message)
+    else if (column === 'avatar_url') setAvatarUrl('')
+    else setBannerUrl('')
     setLoading(false)
+  }
+
+  function onPick(list: FileList | null, folder: 'avatars' | 'banners', column: 'avatar_url' | 'banner_url', input: HTMLInputElement | null) {
+    const file = imageFile(list)
+    if (input) input.value = ''
+    if (file) applyImage(file, folder, column)
+  }
+
+  function onDropImage(e: React.DragEvent, folder: 'avatars' | 'banners', column: 'avatar_url' | 'banner_url') {
+    e.preventDefault()
+    e.stopPropagation()
+    if (column === 'avatar_url') setAvatarOver(false)
+    else setBannerOver(false)
+    const file = imageFile(e.dataTransfer.files)
+    if (file) applyImage(file, folder, column)
   }
 
   async function save(e: React.FormEvent) {
@@ -92,78 +156,195 @@ export default function Settings() {
       updates.last_username_change = new Date().toISOString()
     }
     const { error } = await supabase.from('profiles').update(updates).eq('user_id', userId)
-    setMsg(error ? error.message : 'Saved')
-    if (!error) setOriginalUsername(updates.username || originalUsername)
+    if (error) setMsg(error.message)
+    else {
+      setMsg('')
+      setOriginalUsername(updates.username || originalUsername)
+      if (updates.last_username_change) setLastUsernameChange(updates.last_username_change)
+      setSavedDisplay(displayName)
+      setSavedBio(bio)
+    }
     setLoading(false)
   }
 
-  return (
-    <div className="min-h-screen bg-zinc-950 text-white flex items-center justify-center p-4">
-      <div className="w-full max-w-5xl bg-black rounded-2xl border border-zinc-800 flex min-h-[700px] overflow-hidden">
-        {/* Sidebar */}
-        <aside className="w-48 border-r border-zinc-800 p-4">
-          <Link href="/" className="text-purple-400 font-bold">Camly</Link>
-          <nav className="mt-6 space-y-1 text-sm">
-            <button onClick={() => setSection('profile')} className={`w-full text-left px-3 py-2 rounded-lg ${section === 'profile' ? 'bg-zinc-800' : 'text-zinc-400'}`}>Profile</button>
-            <button onClick={() => setSection('account')} className={`w-full text-left px-3 py-2 rounded-lg ${section === 'account' ? 'bg-zinc-800' : 'text-zinc-400'}`}>Account</button>
-          </nav>
-        </aside>
+  const initial = (displayName || username || 'C').slice(0, 1).toUpperCase()
 
-        {/* Content */}
-        <div className="flex-1 p-6">
+  return (
+    <main className="settings-app text-white">
+      <aside className="settings-nav">
+        <Link href="/" className="brand-lockup settings-brand">
+          <span className="logo-mark">C</span>
+          <span className="brand">Camly</span>
+        </Link>
+        <p className="settings-label">User settings</p>
+        <button type="button" onClick={() => setSection('profile')} className={section === 'profile' ? 'active' : ''}>
+          <NavIcon user />
+          Profile
+        </button>
+        <button type="button" onClick={() => setSection('account')} className={section === 'account' ? 'active' : ''}>
+          <NavIcon />
+          Account
+        </button>
+      </aside>
+
+      <div className="settings-main">
+        <button type="button" className="settings-close" onClick={() => router.push('/')} aria-label="Close settings">
+          <span className="settings-x" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <path d="M3 3l8 8M11 3L3 11" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+            </svg>
+          </span>
+          <small>ESC</small>
+        </button>
+
+        <div className="settings-scroll" key={section}>
           {section === 'profile' && (
             <>
-              <h2 className="text-lg font-semibold mb-4">Profile</h2>
-              {/* Banner */}
-              <label className="relative block w-full h-40 bg-zinc-900 rounded-xl overflow-hidden cursor-pointer group">
-                {bannerUrl && <img src={bannerUrl} alt="" className="w-full h-full object-cover" />}
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
-                  <span className="bg-black/70 p-2 rounded-full">{loading ? '...' : '✎'}</span>
-                </div>
-                <input type="file" accept="image/*" onChange={onBanner} className="hidden" disabled={loading} />
-              </label>
-              {/* Avatar */}
-              <label className="relative -mt-12 ml-4 w-24 h-24 block cursor-pointer group">
-                <div className="w-24 h-24 rounded-full bg-zinc-800 border-4 border-black overflow-hidden">
-                  {avatarUrl && <img src={avatarUrl} alt="" className="w-full h-full object-cover" />}
-                </div>
-                <div className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-sm">
-                  ✎
-                </div>
-                <input type="file" accept="image/*" onChange={onAvatar} className="hidden" disabled={loading} />
-              </label>
+              <h1 className="settings-title">Profile</h1>
+              <p className="settings-sub">This is how you show up across Camly.</p>
 
-              <form onSubmit={save} className="mt-6 space-y-4 max-w-md">
-                <div>
-                  <label className="text-sm text-zinc-400">Username</label>
-                  <input value={username} onChange={e => setUsername(e.target.value)} className="mt-1 w-full p-3 rounded-lg bg-zinc-900 border border-zinc-800" />
-                  <div className="text-xs text-zinc-500 mt-1">{canChangeUsername() ? 'You can change your username' : 'Username change available in 7 days'}</div>
+              <article className="settings-preview">
+                <div
+                  className={`settings-preview-banner${bannerOver ? ' is-over' : ''}`}
+                  onDragOver={e => { e.preventDefault(); setBannerOver(true) }}
+                  onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setBannerOver(false) }}
+                  onDrop={e => onDropImage(e, 'banners', 'banner_url')}
+                >
+                  {bannerUrl && <img src={bannerUrl} alt="" />}
+                  <button
+                    type="button"
+                    className="settings-drop"
+                    disabled={loading}
+                    aria-label="Banner options"
+                    aria-expanded={imageMenu === 'banner'}
+                    aria-haspopup="menu"
+                    onClick={() => setImageMenu(imageMenu === 'banner' ? null : 'banner')}
+                  >
+                    {bannerOver ? 'Drop image' : ''}
+                  </button>
+                  <input
+                    ref={bannerInput}
+                    type="file"
+                    accept="image/*"
+                    hidden
+                    onChange={e => onPick(e.target.files, 'banners', 'banner_url', e.target)}
+                  />
                 </div>
-                <div>
-                  <label className="text-sm text-zinc-400">Display name</label>
-                  <input value={displayName} onChange={e => setDisplayName(e.target.value)} maxLength={50} className="mt-1 w-full p-3 rounded-lg bg-zinc-900 border border-zinc-800" />
+                <div className="settings-preview-body">
+                  <div
+                    className={`settings-preview-avatar${avatarOver ? ' is-over' : ''}`}
+                    onDragOver={e => { e.preventDefault(); e.stopPropagation(); setAvatarOver(true) }}
+                    onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setAvatarOver(false) }}
+                    onDrop={e => onDropImage(e, 'avatars', 'avatar_url')}
+                  >
+                    {avatarUrl ? <img src={avatarUrl} alt="" /> : <span className="settings-initial">{initial}</span>}
+                    <button
+                      type="button"
+                      className="settings-drop"
+                      disabled={loading}
+                      aria-label="Avatar options"
+                      aria-expanded={imageMenu === 'avatar'}
+                      aria-haspopup="menu"
+                      onClick={e => { e.stopPropagation(); setImageMenu(imageMenu === 'avatar' ? null : 'avatar') }}
+                    >
+                      {avatarOver ? 'Drop' : ''}
+                    </button>
+                    <input
+                      ref={avatarInput}
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      onChange={e => onPick(e.target.files, 'avatars', 'avatar_url', e.target)}
+                    />
+                  </div>
+                  <h2>{displayName || username || 'Your profile'}</h2>
+                  <p className="settings-handle">{username ? `@${username}` : 'Add a username'}</p>
+                  {bio && <p className="settings-about">{bio}</p>}
                 </div>
-                <div>
-                  <label className="text-sm text-zinc-400">Bio</label>
-                  <textarea value={bio} onChange={e => setBio(e.target.value)} maxLength={160} className="mt-1 w-full p-3 rounded-lg bg-zinc-900 border border-zinc-800 min-h-[80px]" />
-                  <div className="text-xs text-zinc-500 text-right">{bio.length}/160</div>
-                </div>
-                <button disabled={loading} className="bg-purple-500 text-black px-5 py-2 rounded-lg font-semibold">
-                  {loading ? 'Saving...' : 'Save'}
-                </button>
-                {msg && <p className="text-sm text-purple-300">{msg}</p>}
+                {imageMenu === 'banner' && (
+                  <div className="settings-menu settings-menu-banner" role="menu">
+                    <button type="button" role="menuitem" onClick={() => { setImageMenu(null); bannerInput.current?.click() }}>Change Banner</button>
+                    <button type="button" role="menuitem" className="danger" disabled={!bannerUrl || loading} onClick={() => { setImageMenu(null); clearImage('banner_url') }}>Remove Banner</button>
+                  </div>
+                )}
+                {imageMenu === 'avatar' && (
+                  <div className="settings-menu settings-menu-avatar" role="menu">
+                    <button type="button" role="menuitem" onClick={() => { setImageMenu(null); avatarInput.current?.click() }}>Change Avatar</button>
+                    <button type="button" role="menuitem" className="danger" disabled={!avatarUrl || loading} onClick={() => { setImageMenu(null); clearImage('avatar_url') }}>Remove Avatar</button>
+                  </div>
+                )}
+              </article>
+
+              <form id="profile-form" onSubmit={save} className="settings-fields">
+                <label className="settings-field">
+                  <span>Display name</span>
+                  <input value={displayName} onChange={e => setDisplayName(e.target.value)} maxLength={50} className="field" />
+                </label>
+                <label className="settings-field">
+                  <span>Username</span>
+                  <input value={username} onChange={e => setUsername(e.target.value)} className="field" autoComplete="username" />
+                  <small>{canChangeUsername() ? 'You can change this once every 7 days.' : 'You can change this again in 7 days.'}</small>
+                </label>
+                <label className="settings-field">
+                  <span>About me</span>
+                  <textarea value={bio} onChange={e => setBio(e.target.value)} maxLength={160} className="field" />
+                  <small className="settings-count">{bio.length}/160</small>
+                </label>
+                {msg && <p className="form-note">{msg}</p>}
               </form>
             </>
           )}
 
           {section === 'account' && (
-            <div>
-              <h2 className="text-lg font-semibold mb-4">Account</h2>
-              <p className="text-zinc-500 text-sm">Email and password settings coming soon.</p>
-            </div>
+            <>
+              <h1 className="settings-title">Account</h1>
+              <p className="settings-sub">Sign-in details for this Camly account.</p>
+              <div className="settings-rows">
+                <div className="settings-row">
+                  <div>
+                    <strong>Email</strong>
+                    <p>Used to sign in.</p>
+                  </div>
+                  <span>Coming soon</span>
+                </div>
+                <div className="settings-row">
+                  <div>
+                    <strong>Password</strong>
+                    <p>Change the password on this account.</p>
+                  </div>
+                  <span>Coming soon</span>
+                </div>
+              </div>
+            </>
           )}
         </div>
+
+        {dirty && section === 'profile' && (
+          <div className="settings-savebar" role="status">
+            <p>Careful — you have unsaved changes!</p>
+            <div className="settings-savebar-actions">
+              <button type="button" onClick={resetEdits} className="settings-reset">Reset</button>
+              <button type="submit" form="profile-form" disabled={loading} className="btn-modal settings-save">
+                {loading ? 'Saving...' : 'Save changes'}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
-    </div>
+    </main>
+  )
+}
+
+function NavIcon({ user = false }: { user?: boolean }) {
+  return user ? (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <circle cx="8" cy="5.2" r="2.4" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M3.2 13.2c.7-2.2 2.4-3.3 4.8-3.3s4.1 1.1 4.8 3.3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  ) : (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <rect x="3" y="7" width="10" height="6.5" rx="1.4" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
   )
 }
