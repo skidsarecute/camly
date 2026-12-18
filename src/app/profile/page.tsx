@@ -109,66 +109,54 @@ export default function Profile() {
   }
 
   return (
-    <main className="min-h-screen bg-zinc-950 text-white">
-      <div className="bg-black min-h-screen">
-        {/* Banner - OnlyFans style ~200px */}
-        <div className="relative w-full bg-zinc-900" style={{ aspectRatio: '3 / 1', maxHeight: '220px' }}>
-          {bannerUrl && <img src={bannerUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />}
-          <label className="absolute top-3 right-3 bg-black/70 text-xs px-3 py-1.5 rounded-lg cursor-pointer">
-            Edit
-            <input type="file" accept="image/*" onChange={onBanner} className="hidden" />
-          </label>
-        </div>
+    <main className="landing text-white">
+      <div className="orb orb-a" />
+      <div className="orb orb-b" />
+      <div className="orb orb-c" />
+      <div className="grid-fade" />
 
-        {/* Avatar overlapping banner */}
-        <div className="px-6 max-w-2xl mx-auto">
-          <div className="relative -mt-12 w-24 h-24">
-            <div className="w-24 h-24 rounded-full bg-zinc-800 border-4 border-black overflow-hidden">
-              {avatarUrl && <img src={avatarUrl} alt="" className="w-full h-full object-cover" />}
-            </div>
-            <label className="absolute bottom-0 right-0 w-7 h-7 bg-purple-500 rounded-full flex items-center justify-center cursor-pointer text-black text-sm">
-              +
-              <input type="file" accept="image/*" onChange={onAvatar} className="hidden" />
-            </label>
+      <div className="profile-body">
+        <section className="profile-panel rise" style={{ gridColumn: '1 / -1' }}>
+          <label className="profile-banner">
+            {bannerUrl && <img src={bannerUrl} alt="" />}
+            <span className="profile-banner-edit">Change banner</span>
+            <input type="file" accept="image/*" onChange={onBanner} hidden />
+          </label>
+          <label className="profile-avatar">
+            <span className="profile-avatar-img">
+              {avatarUrl && <img src={avatarUrl} alt="" />}
+            </span>
+            <span className="profile-avatar-edit">Edit</span>
+            <input type="file" accept="image/*" onChange={onAvatar} hidden />
+          </label>
+
+          <div className="profile-head">
+            <p className="modal-kicker">Profile</p>
+            <h2>{displayName || username || 'Your profile'}</h2>
+            <p>How you show up on Camly.</p>
           </div>
 
-          <form onSubmit={save} className="mt-6 space-y-5 pb-10">
-            <div>
-              <label className="text-sm text-zinc-400">Username</label>
-              <input
-                value={username}
-                onChange={e => setUsername(e.target.value)}
-                className="mt-1 w-full p-3 rounded-lg bg-zinc-900 border border-zinc-800"
-              />
-              <div className="text-xs text-zinc-500 mt-1">
-                {canChangeUsername() ? 'You can change your username' : 'Username change available in 7 days'}
-              </div>
-            </div>
-            <div>
-              <label className="text-sm text-zinc-400">Display name</label>
-              <input
-                value={displayName}
-                onChange={e => setDisplayName(e.target.value)}
-                maxLength={50}
-                className="mt-1 w-full p-3 rounded-lg bg-zinc-900 border border-zinc-800"
-              />
-            </div>
-            <div>
-              <label className="text-sm text-zinc-400">Bio</label>
-              <textarea
-                value={bio}
-                onChange={e => setBio(e.target.value)}
-                maxLength={160}
-                className="mt-1 w-full p-3 rounded-lg bg-zinc-900 border border-zinc-800 min-h-[120px]"
-              />
-              <div className="text-xs text-zinc-500 text-right mt-1">{bio.length}/160</div>
-            </div>
-            <button disabled={loading} className="w-full bg-purple-500 text-black py-3 rounded-lg font-semibold">
+          <form onSubmit={save} className="profile-form">
+            <label className="field-label">
+              Username
+              <input value={username} onChange={e => setUsername(e.target.value)} className="field" autoComplete="username" />
+              <span className="field-hint">{canChangeUsername() ? 'You can change your username' : 'Username change available in 7 days'}</span>
+            </label>
+            <label className="field-label">
+              Display name
+              <input value={displayName} onChange={e => setDisplayName(e.target.value)} maxLength={50} className="field" />
+            </label>
+            <label className="field-label">
+              Bio
+              <textarea value={bio} onChange={e => setBio(e.target.value)} maxLength={160} className="field" />
+              <span className="field-count">{bio.length}/160</span>
+            </label>
+            <button type="submit" disabled={loading} className="btn-modal profile-save">
               {loading ? 'Saving...' : 'Save'}
             </button>
-            {msg && <p className="text-sm text-center text-purple-300">{msg}</p>}
+            {msg && <p className="form-note">{msg}</p>}
           </form>
-        </div>
+        </section>
       </div>
     </main>
   )
