@@ -386,6 +386,10 @@ function MessagesContent() {
                   <small>@{activeProfile.username}</small>
                 </span>
               </Link>
+              <div style={{marginLeft:'auto',display:'flex',gap:8}}>
+                <button onClick={() => router.push(`/call?with=${active}&type=voice`)} style={{width:36,height:36,borderRadius:'50%',background:'#27272a',border:'none',color:'white',cursor:'pointer'}} title="Voice call">📞</button>
+                <button onClick={() => router.push(`/call?with=${active}&type=video`)} style={{width:36,height:36,borderRadius:'50%',background:'#27272a',border:'none',color:'white',cursor:'pointer'}} title="Video call">🎥</button>
+              </div>
             </header>
             <div className="msg-log">
               {messages.map(m => {
