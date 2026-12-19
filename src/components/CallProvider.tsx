@@ -319,7 +319,7 @@ export default function CallProvider({ children }: { children: React.ReactNode }
         new Promise(resolve => setTimeout(resolve, 400))
       ])
     }
-    if (id) await supabase.from('calls').update({ status: 'ended' }).eq('id', id)
+    if (id) { await supabase.from('calls').update({ status: 'ended' }).eq('id', id); console.log('call ended', id) }
     if (uid && peerId) {
       await supabase.from('calls').update({ status: 'ended' }).or(`and(caller_id.eq.${uid},receiver_id.eq.${peerId}),and(caller_id.eq.${peerId},receiver_id.eq.${uid})`).in('status', ['ringing', 'active'])
     }
