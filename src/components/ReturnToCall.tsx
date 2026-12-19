@@ -8,7 +8,7 @@ function ReturnToCallInner() {
   const router = useRouter()
   const path = usePathname()
 
-  if (!call.live || !call.otherId || path.startsWith('/call')) return null
+  if (call.status !== 'connected' || !call.otherId || path.startsWith('/call')) return null
 
   return (
     <button onClick={() => router.push(`/call?with=${call.otherId}&type=${call.type || 'voice'}&rejoin=1`)} className="fixed top-1/2 right-4 -translate-y-1/2 z-50 bg-green-600 text-white px-3 py-2 rounded-full text-sm shadow-lg flex items-center gap-2">

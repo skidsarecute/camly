@@ -6,6 +6,7 @@ import { useCall } from '@/components/CallProvider'
 function CallContent() {
   const call = useCall()
   const remoteVideo = useRef<HTMLVideoElement>(null)
+  const videoBox = useRef<HTMLDivElement>(null)
   const localVideo = useRef<HTMLVideoElement>(null)
   const enterRef = useRef(call.enter)
   enterRef.current = call.enter
@@ -32,7 +33,7 @@ function CallContent() {
 
   return (
     <main className="min-h-screen bg-black text-white flex flex-col items-center justify-center p-6">
-      {(call.videoOn || call.remoteStream?.getVideoTracks().length) && <video ref={remoteVideo} autoPlay playsInline className="w-full max-w-lg h-80 rounded-xl bg-zinc-900 mb-4 object-cover cursor-pointer" onClick={e => e.currentTarget.requestFullscreen?.()} />}
+      {(call.videoOn || call.remoteStream?.getVideoTracks().length) && <div ref={videoBox} className="w-full max-w-lg h-80 rounded-xl bg-zinc-900 mb-4 overflow-hidden cursor-pointer" onClick={() => videoBox.current?.requestFullscreen?.()}><video ref={remoteVideo} autoPlay playsInline className="w-full h-full object-cover" /></div>}
       <div className="w-24 h-24 rounded-full bg-zinc-800 overflow-hidden mb-3">
         {call.other?.avatar_url && <img src={call.other.avatar_url} className="w-full h-full object-cover" />}
       </div>
@@ -44,7 +45,7 @@ function CallContent() {
         <button onClick={call.toggleMute} className={`w-12 h-12 rounded-full flex items-center justify-center ${call.muted ? 'bg-red-900' : 'bg-zinc-800'}`}>
           <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
         </button>
-        <button onClick={call.toggleCam} className="w-12 h-12 rounded-full bg-zinc-800 flex items-center justify-center">
+        <button onClick={call.toggleCam} className={`w-12 h-12 rounded-full flex items-center justify-center ${call.videoOn ? 'bg-green-700' : 'bg-zinc-700'}`}>
           <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
         </button>
         <button type="button" onClick={() => call.hangup(true)} aria-label="End call" className="w-12 h-12 rounded-full bg-red-600 flex items-center justify-center">
