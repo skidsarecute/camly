@@ -122,6 +122,14 @@ export default function CallProvider({ children }: { children: React.ReactNode }
       if (!answerRef.current && data.answer && pc.current && !pc.current.remoteDescription) {
         try { await pc.current.setRemoteDescription(JSON.parse(data.answer)); setStatus('connected') } catch {}
       }
+      if (data.renegotiate && data.offer && pc.current && answerRef.current) {
+        try {
+          await pc.current.setRemoteDescription(JSON.parse(data.offer))
+          const ans = await pc.current.createAnswer()
+          await pc.current.setLocalDescription(ans)
+          await supabase.from('calls').update({ answer: JSON.stringify(ans), renegotiate: false }).eq('id', liveId)
+        } catch {}
+      }
       if (data.ice && pc.current?.remoteDescription) {
         try {
           const cands = JSON.parse(data.ice)
@@ -284,6 +292,12 @@ export default function CallProvider({ children }: { children: React.ReactNode }
         pc.current.addTrack(track, localStream.current)
         setLocalStreamState(new MediaStream(localStream.current.getTracks()))
         setVideoOn(true)
+        // renegotiate so other side gets video
+        const offer = await pc.current.createOffer()
+        await pc.current.setLocalDescription(offer)
+        if (callId.current) {
+          await supabase.from('calls').update({ offer: JSON.stringify(offer), renegotiate: true }).eq('id', callId.current)
+        }
       } catch {}
     }
   }
