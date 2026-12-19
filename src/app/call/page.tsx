@@ -24,16 +24,27 @@ function CallContent() {
   }, [otherId, type, isAnswer, rejoin, call.live, call.otherId])
 
   useEffect(() => {
-    if (remoteVideo.current) remoteVideo.current.srcObject = call.remoteStream
+    if (remoteVideo.current && call.remoteStream) remoteVideo.current.srcObject = call.remoteStream
     if (localVideo.current && call.localStream) localVideo.current.srcObject = call.localStream
-  }, [call.remoteStream, call.localStream, call.videoOn])
+  }, [call.remoteStream, call.localStream])
+
+  function toggleFullscreen() {
+    if (!videoBox.current) return
+    if (document.fullscreenElement) document.exitFullscreen()
+    else videoBox.current.requestFullscreen?.()
+  }
 
   const m = String(Math.floor(call.seconds / 60)).padStart(2, '0')
   const s = String(call.seconds % 60).padStart(2, '0')
+  const showRemote = call.remoteStream?.getVideoTracks().some(t => t.enabled && t.readyState === 'live')
 
   return (
     <main className="min-h-screen bg-black text-white flex flex-col items-center justify-center p-6">
-      {(call.videoOn || call.remoteStream?.getVideoTracks().length) && <div ref={videoBox} className="w-full max-w-lg h-80 rounded-xl bg-zinc-900 mb-4 overflow-hidden cursor-pointer" onClick={() => videoBox.current?.requestFullscreen?.()}><video ref={remoteVideo} autoPlay playsInline className="w-full h-full object-cover" /></div>}
+      {showRemote && (
+        <div ref={videoBox} className="w-full max-w-lg h-80 rounded-xl bg-zinc-900 mb-4 overflow-hidden cursor-pointer" onClick={toggleFullscreen}>
+          <video ref={remoteVideo} autoPlay playsInline className="w-full h-full object-cover" />
+        </div>
+      )}
       <div className="w-24 h-24 rounded-full bg-zinc-800 overflow-hidden mb-3">
         {call.other?.avatar_url && <img src={call.other.avatar_url} className="w-full h-full object-cover" />}
       </div>
@@ -42,7 +53,7 @@ function CallContent() {
       {call.videoOn && <video ref={localVideo} autoPlay muted playsInline className="w-28 h-20 mt-3 rounded-lg object-cover" />}
       <button type="button" onClick={() => router.push('/messages')} className="absolute top-4 left-4 text-zinc-400 text-sm">← Messages</button>
       <div className="flex gap-3 mt-6">
-        <button onClick={call.toggleMute} className={`w-12 h-12 rounded-full flex items-center justify-center ${call.muted ? 'bg-red-900' : 'bg-zinc-800'}`}>
+        <button onClick={call.toggleMute} className={`w-12 h-12 rounded-full flex items-center justify-center ${call.muted ? 'bg-red-600' : 'bg-zinc-700'}`}>
           <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
         </button>
         <button onClick={call.toggleCam} className={`w-12 h-12 rounded-full flex items-center justify-center ${call.videoOn ? 'bg-green-700' : 'bg-zinc-700'}`}>
