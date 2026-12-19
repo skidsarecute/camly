@@ -116,7 +116,7 @@ export default function CallProvider({ children }: { children: React.ReactNode }
 
     const t = setInterval(async () => {
       if (endedRef.current) return
-      const { data, error } = await supabase.from('calls').select('status, answer, ice').eq('id', liveId).maybeSingle()
+      const { data, error } = await supabase.from('calls').select('status, answer, ice, offer, renegotiate').eq('id', liveId).maybeSingle()
       if (error) return
       if (!data || data.status === 'ended') { hangup(false); return }
       if (!answerRef.current && data.answer && pc.current && !pc.current.remoteDescription) {
