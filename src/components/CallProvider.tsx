@@ -191,10 +191,10 @@ export default function CallProvider({ children }: { children: React.ReactNode }
 
   async function startCall(uid: string, peerId: string, callType: string) {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: callType === 'video' })
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true })
       localStream.current = stream
       setLocalStreamState(stream)
-      if (callType === 'video') setVideoOn(true)
+      stream.getVideoTracks().forEach(t => t.enabled = false); setVideoOn(false)
       await supabase.from('calls').update({ status: 'ended' }).eq('caller_id', uid).eq('receiver_id', peerId).in('status', ['ringing', 'active'])
       if (endedRef.current) return
       const { data } = await supabase.from('calls').insert({
@@ -225,10 +225,10 @@ export default function CallProvider({ children }: { children: React.ReactNode }
         await new Promise(r => setTimeout(r, 400))
       }
       if (!call?.offer) { setStatus('failed'); return }
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: call.type === 'video' })
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true })
       localStream.current = stream
       setLocalStreamState(stream)
-      if (call.type === 'video') setVideoOn(true)
+      stream.getVideoTracks().forEach(t => t.enabled = false); setVideoOn(false)
       callId.current = call.id
       setLiveId(call.id)
       makePC()
@@ -280,26 +280,14 @@ export default function CallProvider({ children }: { children: React.ReactNode }
   }
 
   async function toggleCam() {
-    if (!localStream.current || !pc.current) return
+    if (!localStream.current) return
+    const tracks = localStream.current.getVideoTracks()
     if (videoOn) {
-      localStream.current.getVideoTracks().forEach(t => { t.enabled = false })
+      tracks.forEach(t => t.enabled = false)
       setVideoOn(false)
     } else {
-      try {
-        let track = localStream.current.getVideoTracks()[0]
-        if (!track || track.readyState === 'ended') {
-          const v = await navigator.mediaDevices.getUserMedia({ video: true })
-          track = v.getVideoTracks()[0]
-          localStream.current.addTrack(track)
-          const sender = pc.current.getSenders().find(s => s.track?.kind === 'video')
-          if (sender) await sender.replaceTrack(track)
-          else pc.current.addTrack(track, localStream.current)
-        } else {
-          track.enabled = true
-        }
-        setLocalStreamState(new MediaStream(localStream.current.getTracks()))
-        setVideoOn(true)
-      } catch {}
+      tracks.forEach(t => t.enabled = true)
+      setVideoOn(true)
     }
   }
 
