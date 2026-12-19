@@ -18,6 +18,13 @@ type Profile = {
   ip?: string
 }
 
+type Application = {
+  services: string[]
+  faceUrl: string
+  idUrl: string
+  submittedAt?: string
+}
+
 export default function Admin() {
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [logs, setLogs] = useState<any[]>([])
@@ -28,6 +35,9 @@ export default function Admin() {
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<'pending' | 'users' | 'staff' | 'reviewers'>('pending')
   const [search, setSearch] = useState('')
+  const [openId, setOpenId] = useState<number | null>(null)
+  const [application, setApplication] = useState<Application | null>(null)
+  const [applicationNote, setApplicationNote] = useState('')
   const router = useRouter()
 
   useEffect(() => {
@@ -57,6 +67,31 @@ export default function Admin() {
     await supabase.from('profiles').update({ role }).eq('id', id)
     log('set role to ' + role, String(id))
     setProfiles(prev => prev.map(p => p.id === id ? { ...p, role } : p))
+  }
+
+  async function openApplication(profile: Profile) {
+    if (openId === profile.id) {
+      setOpenId(null)
+      setApplication(null)
+      setApplicationNote('')
+      return
+    }
+    setOpenId(profile.id)
+    setApplication(null)
+    setApplicationNote('Loading application…')
+    const { data } = supabase.storage.from('profiles').getPublicUrl(`applications/${profile.user_id}/application.json`)
+    try {
+      const res = await fetch(`${data.publicUrl}?t=${Date.now()}`)
+      if (!res.ok) {
+        setApplicationNote('No verification photos on file.')
+        return
+      }
+      const record = await res.json() as Application
+      setApplication(record)
+      setApplicationNote('')
+    } catch {
+      setApplicationNote('No verification photos on file.')
+    }
   }
 
   async function approve(id: number) {
@@ -149,15 +184,48 @@ export default function Admin() {
           {pending.length === 0 ? <p className="text-zinc-500">No pending sellers</p> : pending.filter(p =>
             (p.username || '').toLowerCase().includes(q) || (p.display_name || '').toLowerCase().includes(q)
           ).map(p => (
-            <div key={p.id} className="flex items-center justify-between bg-zinc-900 p-4 rounded-xl">
-              <div>
-                <div className="font-medium">{p.username || '—'}</div>
-                <div className="text-sm text-zinc-400">{p.display_name} · {p.bio}</div>
+            <div key={p.id} className="admin-pending">
+              <div className="flex items-center justify-between gap-3 pr-3">
+                <button type="button" className="admin-pending-head" onClick={() => openApplication(p)} aria-expanded={openId === p.id}>
+                  <div>
+                    <div className="font-medium">{p.username || '—'}</div>
+                    <div className="text-sm text-zinc-400">{p.display_name} · {p.bio || 'No bio'}</div>
+                  </div>
+                  <span className="text-sm text-zinc-500">{openId === p.id ? 'Hide' : 'Details'}</span>
+                </button>
+                {canApprove && (
+                  <div className="flex gap-2">
+                    <button onClick={() => approve(p.id)} className="bg-purple-500 text-black px-3 py-1 rounded-lg text-sm">Approve</button>
+                    <button onClick={() => reject(p.id)} className="border border-zinc-700 px-3 py-1 rounded-lg text-sm">Reject</button>
+                  </div>
+                )}
               </div>
-              {canApprove && (
-                <div className="flex gap-2">
-                  <button onClick={() => approve(p.id)} className="bg-purple-500 text-black px-3 py-1 rounded-lg text-sm">Approve</button>
-                  <button onClick={() => reject(p.id)} className="border border-zinc-700 px-3 py-1 rounded-lg text-sm">Reject</button>
+              {openId === p.id && (
+                <div className="admin-pending-body">
+                  <h3>Applicant</h3>
+                  <p>{p.display_name || 'No display name'} · @{p.username || 'no username'}</p>
+                  {p.bio && <p>{p.bio}</p>}
+                  {applicationNote && <p>{applicationNote}</p>}
+                  {application && (
+                    <>
+                      <h3>Services</h3>
+                      <p>{application.services?.length ? application.services.join(', ') : 'None selected'}</p>
+                      {application.submittedAt && (
+                        <>
+                          <h3>Submitted</h3>
+                          <p>{new Date(application.submittedAt).toLocaleString()}</p>
+                        </>
+                      )}
+                      <h3>Face photo</h3>
+                      <div className="admin-photos">
+                        {application.faceUrl ? <img src={application.faceUrl} alt="Face photo" /> : <p>No face photo</p>}
+                      </div>
+                      <h3>Photo ID</h3>
+                      <div className="admin-photos">
+                        {application.idUrl ? <img src={application.idUrl} alt="Photo ID" /> : <p>No ID photo</p>}
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
             </div>

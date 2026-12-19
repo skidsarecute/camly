@@ -42,6 +42,22 @@ export async function encrypt(text: string, publicKeyB64: string) {
   return btoa(String.fromCharCode(...new Uint8Array(encrypted)))
 }
 
+const PACKED = 'camly:v2:'
+
+export async function encryptForBoth(text: string, recipientPublicKey: string, senderPublicKey: string) {
+  const forRecipient = await encrypt(text, recipientPublicKey)
+  const forSender = await encrypt(text, senderPublicKey)
+  return `${PACKED}${forRecipient}:${forSender}`
+}
+
+export function ciphertextFor(content: string, mine: boolean) {
+  if (!content.startsWith(PACKED)) return content
+  const rest = content.slice(PACKED.length)
+  const split = rest.indexOf(':')
+  if (split < 0) return content
+  return mine ? rest.slice(split + 1) : rest.slice(0, split)
+}
+
 export async function decrypt(b64: string, privateKeyB64: string) {
   try {
     const key = await importPrivateKey(privateKeyB64)
