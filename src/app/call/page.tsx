@@ -32,7 +32,7 @@ function CallContent() {
 
   return (
     <main className="min-h-screen bg-black text-white flex flex-col items-center justify-center p-6">
-      {(call.videoOn || call.remoteStream?.getVideoTracks().length) && <video ref={remoteVideo} autoPlay playsInline className="w-full max-w-md h-64 rounded-xl bg-zinc-900 mb-4 object-cover" />}
+      {(call.videoOn || call.remoteStream?.getVideoTracks().length) && <video ref={remoteVideo} autoPlay playsInline className="w-full max-w-lg h-80 rounded-xl bg-zinc-900 mb-4 object-cover cursor-pointer" onClick={e => e.currentTarget.requestFullscreen?.()} />}
       <div className="w-24 h-24 rounded-full bg-zinc-800 overflow-hidden mb-3">
         {call.other?.avatar_url && <img src={call.other.avatar_url} className="w-full h-full object-cover" />}
       </div>

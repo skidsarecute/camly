@@ -282,22 +282,23 @@ export default function CallProvider({ children }: { children: React.ReactNode }
   async function toggleCam() {
     if (!localStream.current || !pc.current) return
     if (videoOn) {
-      localStream.current.getVideoTracks().forEach(t => t.stop())
+      localStream.current.getVideoTracks().forEach(t => { t.enabled = false })
       setVideoOn(false)
     } else {
       try {
-        const v = await navigator.mediaDevices.getUserMedia({ video: true })
-        const track = v.getVideoTracks()[0]
-        localStream.current.addTrack(track)
-        pc.current.addTrack(track, localStream.current)
+        let track = localStream.current.getVideoTracks()[0]
+        if (!track || track.readyState === 'ended') {
+          const v = await navigator.mediaDevices.getUserMedia({ video: true })
+          track = v.getVideoTracks()[0]
+          localStream.current.addTrack(track)
+          const sender = pc.current.getSenders().find(s => s.track?.kind === 'video')
+          if (sender) await sender.replaceTrack(track)
+          else pc.current.addTrack(track, localStream.current)
+        } else {
+          track.enabled = true
+        }
         setLocalStreamState(new MediaStream(localStream.current.getTracks()))
         setVideoOn(true)
-        // renegotiate so other side gets video
-        const offer = await pc.current.createOffer()
-        await pc.current.setLocalDescription(offer)
-        if (callId.current) {
-          await supabase.from('calls').update({ offer: JSON.stringify(offer), renegotiate: true }).eq('id', callId.current)
-        }
       } catch {}
     }
   }
